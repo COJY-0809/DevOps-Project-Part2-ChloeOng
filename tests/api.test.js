@@ -3,15 +3,6 @@ const fs = require('fs').promises;
 const path = require('path');
 const { app, server } = require('../index');
 
-// ---- CHANGE THESE to match the routes in your index.js ----
-const ROUTES = {
-    viewTasks: '/view-tasks',
-    filterTasks: '/filter-sort-tasks',
-    viewTask: '/view-task-details',   // used as /view-task-details/:id
-    viewCategories: '/view-categories',
-    viewStats: '/view-task-stats'
-};
-
 const TASKS_FILE = path.join('utils', 'tasks.json');
 
 // Known test data written to tasks.json before every test
@@ -50,7 +41,7 @@ describe('View Task API', () => {
 
     describe('GET view tasks', () => {
         it('should return the first page of tasks sorted by deadline', async () => {
-            const res = await request(app).get(ROUTES.viewTasks);
+            const res = await request(app).get('/view-tasks');
 
             expect(res.status).toBe(200);
             expect(res.body.tasks.map(t => t.id)).toEqual([2, 3, 1, 4]);
@@ -59,7 +50,7 @@ describe('View Task API', () => {
         });
 
         it('should return the requested page and limit', async () => {
-            const res = await request(app).get(ROUTES.viewTasks).query({ page: 2, limit: 2 });
+            const res = await request(app).get('/view-tasks').query({ page: 2, limit: 2 });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks.map(t => t.id)).toEqual([1, 4]);
@@ -67,14 +58,14 @@ describe('View Task API', () => {
         });
 
         it('should return 400 for an invalid page', async () => {
-            const res = await request(app).get(ROUTES.viewTasks).query({ page: 0 });
+            const res = await request(app).get('/view-tasks').query({ page: 0 });
 
             expect(res.status).toBe(400);
             expect(res.body.message).toBe('Invalid page. Page must be a whole number of 1 or more');
         });
 
         it('should return 400 for an invalid limit', async () => {
-            const res = await request(app).get(ROUTES.viewTasks).query({ limit: 100 });
+            const res = await request(app).get('/view-tasks').query({ limit: 100 });
 
             expect(res.status).toBe(400);
             expect(res.body.message).toBe('Invalid limit. Limit must be a whole number from 1 to 50');
@@ -82,7 +73,7 @@ describe('View Task API', () => {
 
         it('should return an empty list when there are no tasks', async () => {
             await fs.writeFile(TASKS_FILE, '[]', 'utf8');
-            const res = await request(app).get(ROUTES.viewTasks);
+            const res = await request(app).get('/view-tasks');
 
             expect(res.status).toBe(200);
             expect(res.body.tasks).toEqual([]);
@@ -91,7 +82,7 @@ describe('View Task API', () => {
 
         it('should return an empty list when tasks.json does not exist', async () => {
             await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get(ROUTES.viewTasks);
+            const res = await request(app).get('/view-tasks');
 
             expect(res.status).toBe(200);
             expect(res.body.tasks).toEqual([]);
@@ -99,7 +90,7 @@ describe('View Task API', () => {
 
         it('should return 500 when tasks.json is corrupted', async () => {
             await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
-            const res = await request(app).get(ROUTES.viewTasks);
+            const res = await request(app).get('/view-tasks');
 
             expect(res.status).toBe(500);
         });
@@ -107,14 +98,14 @@ describe('View Task API', () => {
 
     describe('GET filter and sort tasks', () => {
         it('should search tasks by keyword', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ search: 'report' });
+            const res = await request(app).get('/filter-sort-tasks').query({ search: 'report' });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks.map(t => t.id)).toEqual([1]);
         });
 
         it('should filter tasks by status', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ status: 'Pending' });
+            const res = await request(app).get('/filter-sort-tasks').query({ status: 'Pending' });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks.every(t => t.status === 'Pending')).toBe(true);
@@ -122,21 +113,21 @@ describe('View Task API', () => {
         });
 
         it('should filter tasks by priority', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ priority: 'Low' });
+            const res = await request(app).get('/filter-sort-tasks').query({ priority: 'Low' });
 
             expect(res.status).toBe(200);
             expect(res.body.total).toBe(2);
         });
 
         it('should filter tasks by category', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ category: 'School' });
+            const res = await request(app).get('/filter-sort-tasks').query({ category: 'School' });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks.map(t => t.id)).toEqual([1]);
         });
 
         it('should sort tasks by title in descending order', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ sortBy: 'title', order: 'desc' });
+            const res = await request(app).get('/filter-sort-tasks').query({ sortBy: 'title', order: 'desc' });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks[0].title).toBe('Write report');
@@ -144,7 +135,7 @@ describe('View Task API', () => {
 
         it('should combine search, filter and sort', async () => {
             const res = await request(app)
-                .get(ROUTES.filterTasks)
+                .get('/filter-sort-tasks')
                 .query({ status: 'Pending', priority: 'Low', sortBy: 'title', order: 'asc' });
 
             expect(res.status).toBe(200);
@@ -152,7 +143,7 @@ describe('View Task API', () => {
         });
 
         it('should return an empty list when nothing matches', async () => {
-            const res = await request(app).get(ROUTES.filterTasks).query({ search: 'zzz' });
+            const res = await request(app).get('/filter-sort-tasks').query({ search: 'zzz' });
 
             expect(res.status).toBe(200);
             expect(res.body.tasks).toEqual([]);
@@ -166,7 +157,7 @@ describe('View Task API', () => {
             [{ search: 'a'.repeat(51) }, 'Search text must be 50 characters or fewer'],
             [{ category: 'c'.repeat(51) }, 'Category must be 50 characters or fewer']
         ])('should return 400 for invalid query %j', async (query, message) => {
-            const res = await request(app).get(ROUTES.filterTasks).query(query);
+            const res = await request(app).get('/filter-sort-tasks').query(query);
 
             expect(res.status).toBe(400);
             expect(res.body.message).toBe(message);
@@ -175,14 +166,14 @@ describe('View Task API', () => {
 
     describe('GET view task details', () => {
         it('should return the task with the given id', async () => {
-            const res = await request(app).get(`${ROUTES.viewTask}/3`);
+            const res = await request(app).get('/view-task-details/3');
 
             expect(res.status).toBe(200);
             expect(res.body.title).toBe('Gym session');
         });
 
         it('should return 404 when the task id does not exist', async () => {
-            const res = await request(app).get(`${ROUTES.viewTask}/999`);
+            const res = await request(app).get('/view-task-details/999');
 
             expect(res.status).toBe(404);
             expect(res.body.message).toBe('Task not found');
@@ -190,14 +181,14 @@ describe('View Task API', () => {
 
         it('should return 404 when tasks.json does not exist', async () => {
             await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get(`${ROUTES.viewTask}/1`);
+            const res = await request(app).get('/view-task-details/1');
 
             expect(res.status).toBe(404);
         });
 
         it('should return 500 when tasks.json is corrupted', async () => {
             await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
-            const res = await request(app).get(`${ROUTES.viewTask}/1`);
+            const res = await request(app).get('/view-task-details/1');
 
             expect(res.status).toBe(500);
         });
@@ -205,7 +196,7 @@ describe('View Task API', () => {
 
     describe('GET view categories', () => {
         it('should return each category with its task count', async () => {
-            const res = await request(app).get(ROUTES.viewCategories);
+            const res = await request(app).get('/view-categories');
 
             expect(res.status).toBe(200);
             expect(res.body).toEqual([
@@ -218,7 +209,7 @@ describe('View Task API', () => {
 
         it('should return an empty array when tasks.json does not exist', async () => {
             await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get(ROUTES.viewCategories);
+            const res = await request(app).get('/view-categories');
 
             expect(res.status).toBe(200);
             expect(res.body).toEqual([]);
@@ -226,7 +217,7 @@ describe('View Task API', () => {
 
         it('should return 500 when tasks.json is corrupted', async () => {
             await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
-            const res = await request(app).get(ROUTES.viewCategories);
+            const res = await request(app).get('/view-categories');
 
             expect(res.status).toBe(500);
         });
@@ -234,7 +225,7 @@ describe('View Task API', () => {
 
     describe('GET view task statistics', () => {
         it('should return counts and percentages for each status', async () => {
-            const res = await request(app).get(ROUTES.viewStats);
+            const res = await request(app).get('/view-task-stats');
 
             expect(res.status).toBe(200);
             expect(res.body).toEqual({
@@ -245,7 +236,7 @@ describe('View Task API', () => {
 
         it('should return zeros when there are no tasks', async () => {
             await fs.writeFile(TASKS_FILE, '[]', 'utf8');
-            const res = await request(app).get(ROUTES.viewStats);
+            const res = await request(app).get('/view-task-stats');
 
             expect(res.status).toBe(200);
             expect(res.body.total).toBe(0);
@@ -254,7 +245,7 @@ describe('View Task API', () => {
 
         it('should return 500 when tasks.json is corrupted', async () => {
             await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
-            const res = await request(app).get(ROUTES.viewStats);
+            const res = await request(app).get('/view-task-stats');
 
             expect(res.status).toBe(500);
         });
