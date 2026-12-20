@@ -7,10 +7,12 @@ const TASKS_FILE = path.join('utils', 'tasks.json');
 
 // Known test data written to tasks.json before every test
 const testTasks = [
-    { id: 1, title: 'Write report', description: 'Final year report', category: 'School', priority: 'High', status: 'Pending', deadline: '2026-12-20' },
-    { id: 2, title: 'Buy groceries', description: 'Milk and eggs', category: 'Home', priority: 'Low', status: 'Completed', deadline: '2026-12-10' },
-    { id: 3, title: 'Gym session', description: 'Leg day', category: 'Health', priority: 'Medium', status: 'In Progress', deadline: '2026-12-15' },
-    { id: 4, title: 'Read book', description: 'Chapter 5', priority: 'Low', status: 'Pending' }
+    { id: '1762750000000001', title: 'Complete DevOps Assignment', description: 'Set up Docker & CI/CD pipeline', category: 'School', priority: 'High', status: 'In Progress', deadline: '2026-11-10' },
+    { id: '1762750000000003', title: 'Test Backend APIs', description: 'Verify CRUD endpoints & status codes', category: 'Development', priority: 'High', status: 'Completed', deadline: '2026-11-12' },
+    { id: '1762750000000004', title: 'Dockerize Node.js App', description: 'Create multi-stage Dockerfile', category: 'Development', priority: 'Medium', status: 'In Progress', deadline: '2026-11-18' },
+    { id: '1762750000000005', title: 'Setup GitHub Actions Workflow', description: 'Automated test suite and lint checks', category: 'Development', priority: 'Low', status: 'Pending', deadline: '2026-11-20' },
+    { id: '1762750000000006', title: 'Create Pull Request', description: 'Open a PR for the view-task branch', category: 'Development', priority: 'High', status: 'Completed', deadline: '2026-11-09' },
+    { id: '1762750000000007', title: 'Buy Groceries', description: 'Milk, eggs, bread and fruit', category: 'Personal', priority: 'Low', status: 'Pending', deadline: '2026-11-12' }
 ];
 
 let originalData = null;   // the real tasks.json, restored after all tests
@@ -44,8 +46,10 @@ describe('View Task API', () => {
             const res = await request(app).get('/view-tasks');
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks.map(t => t.id)).toEqual([2, 3, 1, 4]);
-            expect(res.body.total).toBe(4);
+            expect(res.body.tasks.map(t => t.id)).toEqual([
+                '1762750000000006', '1762750000000001', '1762750000000003', '1762750000000007', '1762750000000004'
+            ]);
+            expect(res.body.total).toBe(6);
             expect(res.body.page).toBe(1);
         });
 
@@ -53,8 +57,8 @@ describe('View Task API', () => {
             const res = await request(app).get('/view-tasks').query({ page: 2, limit: 2 });
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks.map(t => t.id)).toEqual([1, 4]);
-            expect(res.body.totalPages).toBe(2);
+            expect(res.body.tasks.map(t => t.id)).toEqual(['1762750000000003', '1762750000000007']);
+            expect(res.body.totalPages).toBe(3);
         });
 
         it('should return 400 for an invalid page', async () => {
@@ -98,10 +102,10 @@ describe('View Task API', () => {
 
     describe('GET filter and sort tasks', () => {
         it('should search tasks by keyword', async () => {
-            const res = await request(app).get('/filter-sort-tasks').query({ search: 'report' });
+            const res = await request(app).get('/filter-sort-tasks').query({ search: 'groceries' });
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks.map(t => t.id)).toEqual([1]);
+            expect(res.body.tasks.map(t => t.id)).toEqual(['1762750000000007']);
         });
 
         it('should filter tasks by status', async () => {
@@ -123,14 +127,14 @@ describe('View Task API', () => {
             const res = await request(app).get('/filter-sort-tasks').query({ category: 'School' });
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks.map(t => t.id)).toEqual([1]);
+            expect(res.body.tasks.map(t => t.id)).toEqual(['1762750000000001']);
         });
 
         it('should sort tasks by title in descending order', async () => {
             const res = await request(app).get('/filter-sort-tasks').query({ sortBy: 'title', order: 'desc' });
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks[0].title).toBe('Write report');
+            expect(res.body.tasks[0].title).toBe('Test Backend APIs');
         });
 
         it('should combine search, filter and sort', async () => {
@@ -139,7 +143,7 @@ describe('View Task API', () => {
                 .query({ status: 'Pending', priority: 'Low', sortBy: 'title', order: 'asc' });
 
             expect(res.status).toBe(200);
-            expect(res.body.tasks.map(t => t.id)).toEqual([4]);
+            expect(res.body.tasks.map(t => t.id)).toEqual(['1762750000000007', '1762750000000005']);
         });
 
         it('should return an empty list when nothing matches', async () => {
@@ -166,10 +170,10 @@ describe('View Task API', () => {
 
     describe('GET view task details', () => {
         it('should return the task with the given id', async () => {
-            const res = await request(app).get('/view-task-details/3');
+            const res = await request(app).get('/view-task-details/1762750000000003');
 
             expect(res.status).toBe(200);
-            expect(res.body.title).toBe('Gym session');
+            expect(res.body.title).toBe('Test Backend APIs');
         });
 
         it('should return 404 when the task id does not exist', async () => {
@@ -181,14 +185,14 @@ describe('View Task API', () => {
 
         it('should return 404 when tasks.json does not exist', async () => {
             await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get('/view-task-details/1');
+            const res = await request(app).get('/view-task-details/1762750000000001');
 
             expect(res.status).toBe(404);
         });
 
         it('should return 500 when tasks.json is corrupted', async () => {
             await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
-            const res = await request(app).get('/view-task-details/1');
+            const res = await request(app).get('/view-task-details/1762750000000001');
 
             expect(res.status).toBe(500);
         });
@@ -200,10 +204,9 @@ describe('View Task API', () => {
 
             expect(res.status).toBe(200);
             expect(res.body).toEqual([
-                { name: 'Health', count: 1 },
-                { name: 'Home', count: 1 },
-                { name: 'School', count: 1 },
-                { name: 'Uncategorised', count: 1 }
+                { name: 'Development', count: 4 },
+                { name: 'Personal', count: 1 },
+                { name: 'School', count: 1 }
             ]);
         });
 
@@ -229,8 +232,8 @@ describe('View Task API', () => {
 
             expect(res.status).toBe(200);
             expect(res.body).toEqual({
-                total: 4, pending: 2, inProgress: 1, completed: 1,
-                pendingPct: 50, inProgressPct: 25, completedPct: 25
+                total: 6, pending: 2, inProgress: 2, completed: 2,
+                pendingPct: 33.3, inProgressPct: 33.3, completedPct: 33.3
             });
         });
 
