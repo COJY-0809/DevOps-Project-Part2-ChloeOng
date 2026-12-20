@@ -20,10 +20,12 @@ const enoent = () => Object.assign(new Error('no such file'), { code: 'ENOENT' }
 const eacces = () => Object.assign(new Error('permission denied'), { code: 'EACCES' });
 
 const sampleTasks = () => [
-    { id: 1, title: 'Write report', description: 'Final year report', category: 'School', priority: 'High', status: 'Pending', deadline: '2026-12-20' },
-    { id: 2, title: 'Buy groceries', description: 'Milk and eggs', category: 'Home', priority: 'Low', status: 'Completed', deadline: '2026-12-10' },
-    { id: 3, title: 'Gym session', description: 'Leg day', category: 'Health', priority: 'Medium', status: 'In Progress', deadline: '2026-12-15' },
-    { id: 4, title: 'Read book', description: 'Chapter 5', priority: 'Low', status: 'Pending' }
+    { id: '1762750000000001', title: 'Complete DevOps Assignment', description: 'Set up Docker & CI/CD pipeline', category: 'School', priority: 'High', status: 'In Progress', deadline: '2026-11-10' },
+    { id: '1762750000000003', title: 'Test Backend APIs', description: 'Verify CRUD endpoints & status codes', category: 'Development', priority: 'High', status: 'Completed', deadline: '2026-11-12' },
+    { id: '1762750000000004', title: 'Dockerize Node.js App', description: 'Create multi-stage Dockerfile', category: 'Development', priority: 'Medium', status: 'In Progress', deadline: '2026-11-18' },
+    { id: '1762750000000005', title: 'Setup GitHub Actions Workflow', description: 'Automated test suite and lint checks', category: 'Development', priority: 'Low', status: 'Pending', deadline: '2026-11-20' },
+    { id: '1762750000000006', title: 'Create Pull Request', description: 'Open a PR for the view-task branch', category: 'Development', priority: 'High', status: 'Completed', deadline: '2026-11-09' },
+    { id: '1762750000000007', title: 'Buy Groceries', description: 'Milk, eggs, bread and fruit', category: 'Personal', priority: 'Low', status: 'Pending', deadline: '2026-11-12' }
 ];
 
 describe('Unit Tests for View Task Utils', () => {
@@ -117,7 +119,8 @@ describe('Unit Tests for View Task Utils', () => {
         const ids = (list) => list.map(t => t.id);
 
         it('sorts by priority ascending (Low to High)', () => {
-            expect(ids(sortTasks(sampleTasks(), 'priority', 'asc')).slice(-1)).toEqual([1]);
+            expect(sortTasks(sampleTasks(), 'priority', 'asc').map(t => t.priority))
+                .toEqual(['Low', 'Low', 'Medium', 'High', 'High', 'High']);
         });
 
         it('sorts by priority descending (High first)', () => {
@@ -137,7 +140,7 @@ describe('Unit Tests for View Task Utils', () => {
 
         it('sorts by status in workflow order (Pending, In Progress, Completed)', () => {
             const sorted = sortTasks(sampleTasks(), 'status', 'asc');
-            expect(sorted.map(t => t.status)).toEqual(['Pending', 'Pending', 'In Progress', 'Completed']);
+            expect(sorted.map(t => t.status)).toEqual(['Pending', 'Pending', 'In Progress', 'In Progress', 'Completed', 'Completed']);
         });
 
         it('ranks a task with no status below one with a status, in either position', () => {
@@ -151,16 +154,17 @@ describe('Unit Tests for View Task Utils', () => {
         });
 
         it('sorts by deadline ascending (earliest first)', () => {
-            expect(ids(sortTasks(sampleTasks(), 'deadline', 'asc')).slice(0, 3)).toEqual([2, 3, 1]);
+            expect(ids(sortTasks(sampleTasks(), 'deadline', 'asc')).slice(0, 3)).toEqual(['1762750000000006', '1762750000000001', '1762750000000003']);
         });
 
         it('sorts by deadline descending (latest first)', () => {
-            expect(ids(sortTasks(sampleTasks(), 'deadline', 'desc')).slice(0, 3)).toEqual([1, 3, 2]);
+            expect(ids(sortTasks(sampleTasks(), 'deadline', 'desc')).slice(0, 3)).toEqual(['1762750000000005', '1762750000000004', '1762750000000003']);
         });
 
         it('always puts tasks without a deadline last, in either order', () => {
-            expect(sortTasks(sampleTasks(), 'deadline', 'asc').pop().id).toBe(4);
-            expect(sortTasks(sampleTasks(), 'deadline', 'desc').pop().id).toBe(4);
+            const tasks = [...sampleTasks(), { id: 'no-deadline', title: 'No deadline task' }];
+            expect(sortTasks(tasks, 'deadline', 'asc').pop().id).toBe('no-deadline');
+            expect(sortTasks(tasks, 'deadline', 'desc').pop().id).toBe('no-deadline');
         });
 
         it('keeps the relative order when no task has a deadline', () => {
@@ -310,8 +314,10 @@ describe('Unit Tests for View Task Utils', () => {
             expect(res.status).toHaveBeenCalledWith(200);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.total).toBe(4);
-            expect(response.tasks.map(t => t.id)).toEqual([2, 3, 1, 4]);
+            expect(response.total).toBe(6);
+            expect(response.tasks.map(t => t.id)).toEqual([
+                '1762750000000006', '1762750000000001', '1762750000000003', '1762750000000007', '1762750000000004'
+            ]);
         });
 
         it('sorts descending when order is desc', async () => {
@@ -324,7 +330,7 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks[0].title).toBe('Write report');
+            expect(response.tasks[0].title).toBe('Test Backend APIs');
         });
 
         it('sorts ascending when order is asc', async () => {
@@ -337,59 +343,59 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks[0].title).toBe('Buy groceries');
+            expect(response.tasks[0].title).toBe('Buy Groceries');
         });
 
         it('searches the title', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
 
-            const req = { query: { search: 'report' } };
+            const req = { query: { search: 'pull request' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([1]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000006']);
         });
 
         it('searches the description', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
 
-            const req = { query: { search: 'milk' } };
+            const req = { query: { search: 'dockerfile' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([2]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000004']);
         });
 
         it('searches the category', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
 
-            const req = { query: { search: 'health' } };
+            const req = { query: { search: 'personal' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([3]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000007']);
         });
 
         it('ignores case and surrounding spaces in the search', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
 
-            const req = { query: { search: '  GYM  ' } };
+            const req = { query: { search: '  GROCERIES  ' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([3]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000007']);
         });
 
         it('ignores a search made only of spaces', async () => {
@@ -402,7 +408,7 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.total).toBe(4);
+            expect(response.total).toBe(6);
         });
 
         it('returns an empty list when the search matches nothing', async () => {
@@ -443,7 +449,7 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id).sort()).toEqual([1, 4]);
+            expect(response.tasks.map(t => t.id).sort()).toEqual(['1762750000000005', '1762750000000007']);
         });
 
         it('filters by priority', async () => {
@@ -456,7 +462,7 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id).sort()).toEqual([2, 4]);
+            expect(response.tasks.map(t => t.id).sort()).toEqual(['1762750000000005', '1762750000000007']);
         });
 
         it('filters by category', async () => {
@@ -469,11 +475,11 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([1]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000001']);
         });
 
         it('treats tasks with no category as Uncategorised when filtering', async () => {
-            const mockData = JSON.stringify(sampleTasks());
+            const mockData = JSON.stringify([...sampleTasks(), { id: 'no-category', title: 'No category task' }]);
             fs.readFile.mockResolvedValue(mockData);
 
             const req = { query: { category: 'Uncategorised' } };
@@ -482,20 +488,20 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([4]);
+            expect(response.tasks.map(t => t.id)).toEqual(['no-category']);
         });
 
         it('combines search, status and priority filters', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
 
-            const req = { query: { search: 'o', status: 'Pending', priority: 'Low' } };
+            const req = { query: { search: 'git', status: 'Pending', priority: 'Low' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await filterSortTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([4]);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000005']);
         });
 
         it('applies paging to the filtered result', async () => {
@@ -511,7 +517,7 @@ describe('Unit Tests for View Task Utils', () => {
             expect(response.page).toBe(2);
             expect(response.limit).toBe(2);
             expect(response.tasks.length).toBe(2);
-            expect(response.totalPages).toBe(2);
+            expect(response.totalPages).toBe(3);
         });
 
         // file problems
@@ -630,14 +636,14 @@ describe('Unit Tests for View Task Utils', () => {
         it('returns the task with the matching id', async () => {
             const mockData = JSON.stringify(sampleTasks());
             fs.readFile.mockResolvedValue(mockData);
-            const req = { params: { id: '3' } };
+            const req = { params: { id: '1762750000000003' } };
             const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
             await viewTaskDetails(req, res);
             expect(res.status).toHaveBeenCalledWith(200);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.title).toBe('Gym session');
+            expect(response.title).toBe('Test Backend APIs');
         });
 
         it('matches the id whether it is a string or a number', async () => {
@@ -713,8 +719,8 @@ describe('Unit Tests for View Task Utils', () => {
             const response = res.json.mock.calls[0][0];
 
             expect(response).toEqual({
-                total: 4, pending: 2, inProgress: 1, completed: 1,
-                pendingPct: 50, inProgressPct: 25, completedPct: 25
+                total: 6, pending: 2, inProgress: 2, completed: 2,
+                pendingPct: 33.3, inProgressPct: 33.3, completedPct: 33.3
             });
         });
 
@@ -807,8 +813,10 @@ describe('Unit Tests for View Task Utils', () => {
             expect(res.status).toHaveBeenCalledWith(200);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([2, 3, 1, 4]);
-            expect(response.total).toBe(4);
+            expect(response.tasks.map(t => t.id)).toEqual([
+                '1762750000000006', '1762750000000001', '1762750000000003', '1762750000000007', '1762750000000004'
+            ]);
+            expect(response.total).toBe(6);
             expect(response.page).toBe(1);
             expect(response.limit).toBe(5);
         });
@@ -822,8 +830,8 @@ describe('Unit Tests for View Task Utils', () => {
             await viewTasks(req, res);
             const response = res.json.mock.calls[0][0];
 
-            expect(response.tasks.map(t => t.id)).toEqual([1, 4]);
-            expect(response.totalPages).toBe(2);
+            expect(response.tasks.map(t => t.id)).toEqual(['1762750000000003', '1762750000000007']);
+            expect(response.totalPages).toBe(3);
         });
 
         it('returns 400 for an invalid page without reading the file', async () => {
