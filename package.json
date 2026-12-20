@@ -4,7 +4,7 @@
   "description": "TaskFlow is a task management web application with CRUD functionality, built using HTML, CSS, JavaScript, Node.js, and JSON file storage.",
   "main": "index.js",
   "scripts": {
-    "test": "jest",
+    "test": "jest --verbose",
     "prepare": "husky"
   },
   "repository": {
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "husky": "^9.1.7",
-    "jest": "^29.7.0"
+    "jest": "^29.7.0",
+    "supertest": "^7.1.4"
   }
 }
