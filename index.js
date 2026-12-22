@@ -34,7 +34,11 @@ const {
 app.put("/edit-task/:id", editTask);
 app.delete("/delete-task/:id", deleteTask);
 
-server = app.listen(PORT, function () {
+server = app.listen(PORT, function (err) {
+    if (err) {
+    console.error("Could not start server on port " + PORT + ":", err.message);
+    process.exit(1);
+  }
   const address = server.address();
   const baseUrl = `http://${
     address.address == "::" ? "localhost" : address.address
