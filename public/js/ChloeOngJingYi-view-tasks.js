@@ -54,7 +54,7 @@ function viewTasks(page) {
         for (var i = 0; i < tasks.length; i++) {
             html += '<tr>' +
                 '<td>' +
-                    '<input type="checkbox" disabled> ' +
+                    '<input type="checkbox" disabled aria-label="Task status"> ' +
                     '<span class="task-title ' + (tasks[i].status === 'Completed' ? 'task-done' : '') + '" onclick="viewTaskDetails(\'' + tasks[i].id + '\')">' + escapeHtml(tasks[i].title) + '</span>' +
                     (tasks[i].description ? '<div class="task-description">' + escapeHtml(tasks[i].description) + '</div>' : '') +
                 '</td>' +
