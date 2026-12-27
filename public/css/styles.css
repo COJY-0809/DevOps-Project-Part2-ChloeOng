@@ -361,3 +361,19 @@ select:focus {
 
     .table td button { margin-bottom: 4px; }
 }
+
+/* Accessibility: darker greys to meet WCAG AA contrast (4.5:1) */
+.container > p,
+#todayDate {
+  color: #475569;
+}
+
+#pctPending,
+#pctInProgress,
+#pctCompleted {
+  color: #64748b;
+}
+
+.task-title.task-done {
+  color: #64748b;
+}
