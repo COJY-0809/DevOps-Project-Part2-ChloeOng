@@ -117,7 +117,7 @@ function filterSortTasks(page) {
         if (tasks.length === 0) {
             var message = "You don't have any tasks yet. Create your first task to get started.";
             if (search != '') {
-                message = "We couldn't find any tasks matching <code>“" + escapeHtml(search) + "”</code>. " +
+                message = "We couldn't find any tasks matching <strong>“" + escapeHtml(search) + "”</strong>. " +
                     "Try adjusting your search query, clearing filters, or create a brand new task.";
             } else if (status != '' || category != '' || priority != '') {
                 message = "We couldn't find any tasks matching your filters. Try adjusting or clearing them, or create a brand new task.";
