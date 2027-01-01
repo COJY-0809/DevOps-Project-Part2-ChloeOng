@@ -40,6 +40,8 @@ test.afterAll(async () => {
 });
 
 test.describe('View Task Frontend Tests', () => {
+  // these tests share tasks.json, so run them one at a time
+  test.describe.configure({ mode: 'default' });
 
   // Page load
   test('Page loads with the correct title and heading', async ({ page }) => {
@@ -141,6 +143,15 @@ test.describe('View Task Frontend Tests', () => {
     await expect(page.locator('#showingText')).toHaveText('Showing 1 to 5 of 6 tasks');
   });
 
+  test('Paging - the Next button goes to page 2', async ({ page }) => {
+    await page.goto(BASE_URL);
+
+    await page.locator('#pagination').getByRole('button', { name: 'Next' }).click();
+
+    await expect(page.locator('#tableContent tr')).toHaveCount(1);
+    await expect(page.locator('#showingText')).toHaveText('Showing 6 to 6 of 6 tasks');
+  });
+
   // Search
   test('Search - finds a task by its title', async ({ page }) => {
     await page.goto(BASE_URL);
@@ -159,6 +170,27 @@ test.describe('View Task Frontend Tests', () => {
 
     await expect(page.locator('#tableContent tr')).toHaveCount(1);
     await expect(page.locator('#tableContent tr').first()).toContainText('Dockerize Node.js App');
+  });
+
+  test('Search - finds a task by its category', async ({ page }) => {
+    await page.goto(BASE_URL);
+
+    await page.locator('#searchInput').fill('personal');
+
+    await expect(page.locator('#tableContent tr')).toHaveCount(1);
+    await expect(page.locator('#tableContent tr').first()).toContainText('Buy Groceries');
+  });
+
+  test('Search - searching from page 2 goes back to page 1', async ({ page }) => {
+    await page.goto(BASE_URL);
+    await page.locator('#pagination').getByRole('button', { name: '2', exact: true }).click();
+    await expect(page.locator('#tableContent tr')).toHaveCount(1);
+
+    // "a" matches all 6 tasks, so page 2 still exists after searching
+    await page.locator('#searchInput').fill('a');
+
+    await expect(page.locator('#showingText')).toHaveText('Showing 1 to 5 of 6 tasks');
+    await expect(page.locator('#tableContent tr')).toHaveCount(5);
   });
 
   test('Search - ignores upper and lower case', async ({ page }) => {
@@ -406,4 +438,25 @@ test.describe('View Task Frontend Tests', () => {
     await expect(page.locator('#errorMessage')).toBeVisible();
     await expect(page.locator('#errorMessage')).toHaveText('Server problem');
   });
+  test('Error - shows the error message when task details fail to load', async ({ page }) => {
+    await page.route('**/view-task-details/*', route => route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'Server problem' })
+    }));
+
+    await page.goto(BASE_URL);
+    await page.locator('#tableContent tr', { hasText: 'Buy Groceries' })
+      .getByRole('button', { name: 'Details' }).click();
+
+    await expect(page.locator('#errorMessage')).toHaveText('Server problem');
+  });
+
+  // pretend the server is unreachable when loading the task list  
+  test('Error - shows an error when the server cannot be reached', async ({ page }) => {
+  await page.route('**/view-tasks*', route => route.abort());
+  await page.goto(BASE_URL);
+  await expect(page.locator('#errorMessage')).toBeVisible();
+  });
+
 });
