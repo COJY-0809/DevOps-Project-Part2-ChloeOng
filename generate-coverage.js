@@ -8,6 +8,9 @@ const { createCoverageMap } = require('istanbul-lib-coverage');
 const coverageDir = path.join(process.cwd(), 'coverage/temp'); // Playwright v8 coverage
 const istanbulCoverageDir = path.join(process.cwd(), 'coverage/frontend'); // Final report output
 
+// Minimum coverage (%) required for the frontend (Additional Feature 1)
+const THRESHOLD = 80;
+
 async function convertCoverage() {
   // Exit if no coverage data exists
   try {
@@ -37,6 +40,9 @@ async function convertCoverage() {
       } catch {
         pathname = entry.url;
       }
+
+      // Only report on my own view-task files
+      if (!/\/js\/ChloeOngJingYi-[^/]*\.js$/.test(pathname)) continue;
 
       if (!pathname.endsWith('.js') ||
           (entry.url.startsWith('http') && !entry.url.includes('localhost')) ||
@@ -73,11 +79,25 @@ async function convertCoverage() {
     await fs.mkdir(istanbulCoverageDir, { recursive: true });
   }
 
-  // Generate HTML and lcov reports
+  // Generate HTML and lcov reports, and the table in the terminal
   const context = createContext({ dir: istanbulCoverageDir, coverageMap });
-  ['html', 'lcovonly'].forEach(type => reports.create(type).execute(context));
+  ['html', 'lcovonly', 'text'].forEach(type => reports.create(type).execute(context));
+
+  // Coverage threshold: fail if any metric is below THRESHOLD
+  const summary = coverageMap.getCoverageSummary().toJSON();
+  const metrics = ['statements', 'branches', 'functions', 'lines'];
+  metrics.forEach(m => {
+    const status = summary[m].pct >= THRESHOLD ? 'PASS' : 'FAIL';
+    console.log(`${status}  ${m}: ${summary[m].pct}% (threshold ${THRESHOLD}%)`);
+  });
+  const failed = metrics.filter(m => summary[m].pct < THRESHOLD);
 
   console.log(`Coverage report generated in ${istanbulCoverageDir}`);
+
+  if (failed.length > 0) {
+    console.error(`Coverage threshold of ${THRESHOLD}% not met for: ${failed.join(', ')}`);
+    process.exit(1);
+  }
 }
 
 convertCoverage();
