@@ -166,6 +166,29 @@ describe('View Task API', () => {
             expect(res.status).toBe(400);
             expect(res.body.message).toBe(message);
         });
+
+        it('should return 500 when tasks.json is corrupted', async () => {
+            await fs.writeFile(TASKS_FILE, '{ not valid json', 'utf8');
+            const res = await request(app).get('/filter-sort-tasks');
+            expect(res.status).toBe(500);
+        });
+
+        it('should return an empty list when tasks.json does not exist', async () => {
+            await fs.rm(TASKS_FILE, { force: true });
+            const res = await request(app).get('/filter-sort-tasks');
+            expect(res.status).toBe(200);
+            expect(res.body.tasks).toEqual([]);
+        });
+
+        it.each([
+            [{ page: 0 }, { page: 1 }],
+            [{ limit: 100 }, { limit: 50 }]
+        ])('should correct invalid paging %j', async (query, expected) => {
+            const res = await request(app).get('/filter-sort-tasks').query(query);
+
+            expect(res.status).toBe(200);
+            expect(res.body).toMatchObject(expected);
+        });
     });
 
     describe('GET view task details', () => {
@@ -195,6 +218,12 @@ describe('View Task API', () => {
             const res = await request(app).get('/view-task-details/1762750000000001');
 
             expect(res.status).toBe(500);
+        });
+        it('should return zeros when tasks.json does not exist', async () => {
+            await fs.rm(TASKS_FILE, { force: true });
+            const res = await request(app).get('/view-task-stats');
+            expect(res.status).toBe(200);
+            expect(res.body.total).toBe(0);
         });
     });
 
