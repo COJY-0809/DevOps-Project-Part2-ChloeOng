@@ -704,6 +704,15 @@ describe('Unit Tests for View Task Utils', () => {
 
             expect(response.message).toBe('permission denied');
         });
+        
+        it('returns 500 when tasks.json holds invalid JSON', async () => {
+            fs.readFile.mockResolvedValue('oops');
+            const req = { params: { id: '1' } };
+            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+            await viewTaskDetails(req, res);
+            expect(res.status).toHaveBeenCalledWith(500);
+        });
     });
 
     // viewTasksStats

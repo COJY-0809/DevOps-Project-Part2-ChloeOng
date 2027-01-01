@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "test": "jest --verbose",
+    "test:coverage": "jest --verbose --coverage",
     "test-frontend": "npx playwright test",
+    "test-frontend:coverage": "node generate-coverage.js",
+    "test-accessibility": "npx playwright test e2e/accessibility.spec.js",
     "prepare": "husky"
   },
   "repository": {
@@ -26,6 +29,7 @@
     "fs": "^0.0.1-security"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "husky": "^9.1.7",
