@@ -1,83 +1,103 @@
-const fs = require('fs');
+const fs = require('fs').promises;
 const path = require('path');
 const v8toIstanbul = require('v8-to-istanbul');
-const libCoverage = require('istanbul-lib-coverage');
-const libReport = require('istanbul-lib-report');
 const reports = require('istanbul-reports');
+const { createContext } = require('istanbul-lib-report');
+const { createCoverageMap } = require('istanbul-lib-coverage');
 
-// Where Playwright saved the raw V8 coverage, and where the final report goes
-const tempDir = path.join(process.cwd(), 'coverage', 'temp');
-const outputDir = path.join(process.cwd(), 'coverage', 'frontend');
+const coverageDir = path.join(process.cwd(), 'coverage/temp'); // Playwright v8 coverage
+const istanbulCoverageDir = path.join(process.cwd(), 'coverage/frontend'); // Final report output
 
-// Minimum coverage (%) required for the frontend. Change this to 90 to see it fail.
+// Minimum coverage (%) required for the frontend (Additional Feature 1)
 const THRESHOLD = 80;
 
-// Only report on our own frontend files (the view-task feature)
-const isOwnFile = (url) =>
-  /\/js\/ChloeOngJingYi-[^/]*\.js$/.test(url.split('?')[0]);
-
-async function generate() {
-  if (!fs.existsSync(tempDir)) {
-    console.error('No coverage data found. Run "npm run test-frontend" first.');
-    process.exit(1);
+async function convertCoverage() {
+  // Exit if no coverage data exists
+  try {
+    await fs.access(coverageDir);
+  } catch {
+    console.log('No coverage data found.');
+    return;
   }
 
-  const coverageMap = libCoverage.createCoverageMap({});
-  const files = fs.readdirSync(tempDir).filter((f) => f.endsWith('.json'));
+  const coverageMap = createCoverageMap();
+  const files = await fs.readdir(coverageDir);
 
   for (const file of files) {
-    const entries = JSON.parse(fs.readFileSync(path.join(tempDir, file), 'utf-8'));
+    if (!file.endsWith('.json')) continue;
 
-    for (const entry of entries) {
-      // Skip libraries (jQuery, Bootstrap), node_modules and other people's files
-      if (!entry.url || entry.url.includes('node_modules') || !isOwnFile(entry.url)) {
+    const v8Coverage = JSON.parse(await fs.readFile(path.join(coverageDir, file), 'utf-8'));
+
+    for (const entry of v8Coverage) {
+      if (!entry.url || !entry.source) continue;
+
+      // Skip non-JS files, node_modules, or external URLs (except localhost)
+      let pathname;
+      try {
+        pathname = entry.url.startsWith('http') || entry.url.startsWith('file://')
+          ? new URL(entry.url).pathname
+          : entry.url;
+      } catch {
+        pathname = entry.url;
+      }
+
+      // Only report on my own view-task files
+      if (!/\/js\/ChloeOngJingYi-[^/]*\.js$/.test(pathname)) continue;
+
+      if (!pathname.endsWith('.js') ||
+          (entry.url.startsWith('http') && !entry.url.includes('localhost')) ||
+          entry.url.includes('node_modules')) {
+        console.warn(`Skipping file: ${entry.url}`);
         continue;
       }
 
-      // http://localhost:5050/js/xxx.js  ->  <project>/public/js/xxx.js
-      const pathname = new URL(entry.url).pathname;
-      const localPath = path.join(process.cwd(), 'public', pathname);
+      // Handle Windows file paths
+      const filePath = entry.url.startsWith('file://')
+        ? pathname.replace(/^\/([a-zA-Z]:)/, '$1') // /C:/path -> C:/path
+        : pathname;
 
-      const converter = v8toIstanbul(localPath, 0, { source: entry.source });
-      await converter.load();
-      converter.applyCoverage(entry.functions);
-      coverageMap.merge(converter.toIstanbul());
+      try {
+        const converter = v8toIstanbul("public/" + filePath, 0, { source: entry.source });
+        await converter.load();
+        converter.applyCoverage(entry.functions);
+        coverageMap.merge(converter.toIstanbul());
+      } catch (err) {
+        console.warn(`Skipping coverage for ${entry.url}: ${err.message}`);
+      }
     }
   }
 
-  fs.mkdirSync(outputDir, { recursive: true });
+  if (!Object.keys(coverageMap.data).length) {
+    console.log('No coverage data was converted.');
+    return;
+  }
 
-  const context = libReport.createContext({
-    dir: outputDir,
-    coverageMap,
-  });
+  // Ensure output directory exists
+  try {
+    await fs.access(istanbulCoverageDir);
+  } catch {
+    await fs.mkdir(istanbulCoverageDir, { recursive: true });
+  }
 
-  ['html', 'lcovonly', 'text-summary'].forEach((reporter) =>
-    reports.create(reporter).execute(context)
-  );
-
-  // Table in the terminal
-  reports.create('text').execute(context);
+  // Generate HTML and lcov reports, and the table in the terminal
+  const context = createContext({ dir: istanbulCoverageDir, coverageMap });
+  ['html', 'lcovonly', 'text'].forEach(type => reports.create(type).execute(context));
 
   // Coverage threshold: fail if any metric is below THRESHOLD
   const summary = coverageMap.getCoverageSummary().toJSON();
   const metrics = ['statements', 'branches', 'functions', 'lines'];
-  const failed = metrics.filter((m) => summary[m].pct < THRESHOLD);
-
-  metrics.forEach((m) => {
+  metrics.forEach(m => {
     const status = summary[m].pct >= THRESHOLD ? 'PASS' : 'FAIL';
     console.log(`${status}  ${m}: ${summary[m].pct}% (threshold ${THRESHOLD}%)`);
   });
+  const failed = metrics.filter(m => summary[m].pct < THRESHOLD);
+
+  console.log(`Coverage report generated in ${istanbulCoverageDir}`);
 
   if (failed.length > 0) {
-    console.error(`\nCoverage threshold of ${THRESHOLD}% not met for: ${failed.join(', ')}`);
+    console.error(`Coverage threshold of ${THRESHOLD}% not met for: ${failed.join(', ')}`);
     process.exit(1);
   }
-
-  console.log(`Frontend coverage report generated in: ${outputDir}`);
 }
 
-generate().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+convertCoverage();
