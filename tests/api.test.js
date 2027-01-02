@@ -192,6 +192,14 @@ describe('View Task API', () => {
     });
 
     describe('GET view task details', () => {
+
+        it('should return zeros when tasks.json does not exist', async () => {
+            await fs.rm(TASKS_FILE, { force: true });
+            const res = await request(app).get('/view-task-stats');
+            expect(res.status).toBe(200);
+            expect(res.body.total).toBe(0);
+        });
+        
         it('should return the task with the given id', async () => {
             const res = await request(app).get('/view-task-details/1762750000000003');
 
