@@ -651,11 +651,11 @@ test.describe('View Task Frontend Tests', () => {
     await page.locator('#pagination').getByRole('button', { name: '2', exact: true }).click();
     await expect(page.locator('#showingText')).toHaveText('Showing 6 to 6 of 6 tasks');
 
-    await page.locator('#searchInput').fill('groceries');
+    // 'a' matches all 6 tasks, so the server would keep page 2 unless the page sends page 1
+    await page.locator('#searchInput').fill('a');
 
-    await expect(page.locator('#tableContent tr').first()).toContainText('Buy Groceries');
-    await expect(page.locator('#tableContent tr')).toHaveCount(1);
-    await expect(page.locator('#showingText')).toHaveText('Showing 1 to 1 of 1 tasks');
+    await expect(page.locator('#showingText')).toHaveText('Showing 1 to 5 of 6 tasks');
+    await expect(page.locator('#tableContent tr')).toHaveCount(5);
   });
 
   test('Error - shows the error message when task details fail to load', async ({ page }) => {
