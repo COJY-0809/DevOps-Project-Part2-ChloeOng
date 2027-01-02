@@ -192,13 +192,6 @@ describe('View Task API', () => {
     });
 
     describe('GET view task details', () => {
-
-        it('should return zeros when tasks.json does not exist', async () => {
-            await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get('/view-task-stats');
-            expect(res.status).toBe(200);
-            expect(res.body.total).toBe(0);
-        });
         
         it('should return the task with the given id', async () => {
             const res = await request(app).get('/view-task-details/1762750000000003');
@@ -226,12 +219,6 @@ describe('View Task API', () => {
             const res = await request(app).get('/view-task-details/1762750000000001');
 
             expect(res.status).toBe(500);
-        });
-        it('should return zeros when tasks.json does not exist', async () => {
-            await fs.rm(TASKS_FILE, { force: true });
-            const res = await request(app).get('/view-task-stats');
-            expect(res.status).toBe(200);
-            expect(res.body.total).toBe(0);
         });
     });
 
@@ -281,6 +268,14 @@ describe('View Task API', () => {
             expect(res.status).toBe(200);
             expect(res.body.total).toBe(0);
             expect(res.body.pendingPct).toBe(0);
+        });
+
+        it('should return zeros when tasks.json does not exist', async () => {
+            await fs.rm(TASKS_FILE, { force: true });
+            const res = await request(app).get('/view-task-stats');
+
+            expect(res.status).toBe(200);
+            expect(res.body.total).toBe(0);
         });
 
         it('should return 500 when tasks.json is corrupted', async () => {
