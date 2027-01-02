@@ -554,6 +554,17 @@ describe('Unit Tests for View Task Utils', () => {
             await filterSortTasks(req, res);
             expect(res.status).toHaveBeenCalledWith(500);
         });
+            it('accepts a category of exactly 50 characters', async () => {
+            const mockData = JSON.stringify(sampleTasks());
+            fs.readFile.mockResolvedValue(mockData);
+
+            const req = { query: { category: 'c'.repeat(50) } };
+            const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+            await filterSortTasks(req, res);
+            expect(res.status).toHaveBeenCalledWith(200);
+        });
+        
     });
 
     // viewCategories
